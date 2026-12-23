@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartMeal — Predict Better. Prepare Smarter. Waste Less.</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f3d2e'/><path d='M8 22C8 12 15 8 25 7c-1 11-6 17-14 17M8 25c3-6 7-9 12-12' stroke='%236ee7b7' stroke-width='2.5' fill='none' stroke-linecap='round'/></svg>">
+<style>
+/* ===== 1. THEME ===== */
+:root{--forest:#0f3d2e;--emerald:#059669;--emerald-d:#047857;--mint:#eefaf4;--mint2:#d1fae5;--white:#fff;
+--ink:#10231b;--muted:#5d7269;--line:#e0eee7;--yellow:#fef3c7;--yellow-ink:#8a5a00;--red:#dc2626;--red-bg:#fee2e2;--amber:#d97706;
+--shadow:0 1px 2px rgba(15,61,46,.06),0 8px 24px rgba(15,61,46,.06)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;background:var(--mint);color:var(--ink);font-size:14px;line-height:1.5}
+a{color:var(--emerald-d)}
+/* ===== 2. LAYOUT ===== */
+aside{position:fixed;inset:0 auto 0 0;width:244px;background:linear-gradient(180deg,#0f3d2e,#0a2a20);color:#cfe9dd;padding:20px 14px;display:flex;flex-direction:column;z-index:20;overflow-y:auto;transition:transform .25s}
+.brand{display:flex;gap:10px;align-items:center;margin-bottom:22px;padding:0 6px}
+.brand b{font-size:20px;color:#fff;display:block;line-height:1.1}.brand small{font-size:10px;color:#8fc7ae}
+nav a{display:flex;gap:11px;align-items:center;padding:10px 12px;border-radius:10px;color:#cfe9dd;text-decoration:none;margin-bottom:3px;transition:.15s}
+nav a:hover{background:rgba(255,255,255,.08)}
+nav a.on{background:var(--emerald);color:#fff;font-weight:600}
+.side-note{margin-top:auto;font-size:11px;background:rgba(255,255,255,.07);padding:10px;border-radius:10px;color:#a9d6c2}
+main{margin-left:244px;padding:22px 28px 50px;max-width:1500px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+header h1{font-size:24px;letter-spacing:-.4px}header p{color:var(--muted)}
+#menu{display:none}
+.view{animation:in .3s ease}@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* ===== 3. COMPONENTS ===== */
+.grid{display:grid;gap:16px;margin-bottom:16px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.card h3{font-size:15px;margin-bottom:10px}
+.kpi .ico{width:36px;height:36px;border-radius:10px;background:var(--mint2);display:grid;place-items:center;font-size:18px;margin-bottom:8px}
+.kpi .val{font-size:27px;font-weight:700;letter-spacing:-.5px}.kpi .lbl{color:var(--muted);font-size:12.5px}.kpi .sub{font-size:11.5px;color:var(--emerald-d)}
+.btn{background:var(--emerald);color:#fff;border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;transition:.15s;text-decoration:none;display:inline-block}
+.btn:hover{background:var(--emerald-d);transform:translateY(-1px)}
+.btn.alt{background:#fff;color:var(--emerald-d);border:1px solid #a7e3c9}.btn.alt:hover{background:var(--mint)}
+.btn.sm{padding:4px 10px;font-size:12px;border-radius:8px}.btn.red{background:#fff;color:var(--red);border:1px solid #fecaca}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+form .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted)}
+label small{display:block;font-weight:400}
+input,select{width:100%;margin-top:4px;padding:9px 10px;border:1px solid #cfe3d9;border-radius:9px;font:inherit;color:var(--ink);background:#fff}
+input:focus,select:focus{outline:2px solid #6ee7b7;border-color:var(--emerald)}
+input[type=checkbox]{width:auto;margin-right:6px}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;margin-right:4px}
+.ok{background:var(--mint2);color:#065f46}.warn{background:var(--yellow);color:var(--yellow-ink)}.bad{background:var(--red-bg);color:#991b1b}
+.note{padding:10px 13px;border-radius:11px;margin-bottom:8px;font-size:13px}
+.note.info{background:var(--mint);border:1px solid var(--line)}
+.hero{background:linear-gradient(120deg,#0f3d2e,#047857);color:#fff;border-radius:18px;padding:22px;margin-bottom:16px;position:relative;overflow:hidden}
+.hero p{color:#c9f3e0}.hero::after{content:"🌿";position:absolute;right:10px;bottom:-30px;font-size:130px;opacity:.13}
+.cycle{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;position:relative;z-index:1}
+.cycle div{background:rgba(255,255,255,.11);border-radius:12px;padding:12px}.cycle b{display:block}.cycle span{font-size:12.5px;color:#c9f3e0}
+.steps{display:flex;flex-wrap:wrap;gap:8px}.steps a{background:var(--mint);border:1px solid var(--line);border-radius:99px;padding:5px 12px;text-decoration:none;font-size:12.5px}
+.steps a b{margin-right:5px}
+.big{font-size:54px;font-weight:800;color:var(--emerald-d);line-height:1.05}
+.predict{border:2px solid var(--emerald);background:linear-gradient(180deg,#fff,#f0fdf8)}
+.bar{height:11px;background:var(--mint);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--emerald);border-radius:99px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:4px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+svg.chart{width:100%;height:auto;display:block}
+svg.chart text{font-size:11px;fill:#5d7269}
+svg.chart rect:hover,svg.chart circle:hover{opacity:.7}
+#toast{position:fixed;right:18px;bottom:18px;background:var(--forest);color:#fff;padding:12px 18px;border-radius:12px;opacity:0;transform:translateY(12px);transition:.25s;pointer-events:none;z-index:40;max-width:90vw}
+#toast.show{opacity:1;transform:none}
+.empty{color:var(--muted);text-align:center;padding:22px}
+/* ===== 4. RESPONSIVE ===== */
+@media(max-width:1150px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){aside{transform:translateX(-100%)}body.open aside{transform:none}main{margin-left:0;padding:14px}#menu{display:inline-block}.g2,.g3,.cycle{grid-template-columns:1fr}}
+@media(max-width:480px){.g4{grid-template-columns:1fr 1fr}.kpi .val{font-size:21px}.card{padding:13px}.big{font-size:42px}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#059669"/><path d="M8 22C8 12 15 8 25 7c-1 11-6 17-14 17M8 25c3-6 7-9 12-12" stroke="#fff" stroke-width="2.3" fill="none" stroke-linecap="round"/></svg>
+    <div><b>SmartMeal</b><small>Predict · Prepare · Waste Less</small></div>
+  </div>
+  <nav id="nav"></nav>
+  <div class="side-note">🛡️ Check expiry dates. Never serve expired or unsafe food.</div>
+</aside>
+<main>
+  <header>
+    <div class="row"><button class="btn alt sm" id="menu" aria-label="Menu">☰</button><div><h1 id="title"></h1><p id="subtitle"></p></div></div>
+    <div class="row"><span class="tag warn">Demo data</span><button class="btn alt" data-act="reset">↺ Reset Demo Data</button></div>
+  </header>
+  <div id="view"></div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+/* =========================================================
+   SmartMeal — student prototype. Everything runs in the browser.
+   A: helpers  B: sample data + storage  C: forecasting engine
+   D: analytics  E: charts  F: pages  G: actions
+   ========================================================= */
+
+/* ---------- A. HELPERS ---------- */
+const KEY = 'smartmeal.v1';
+const MEALS = ['Breakfast', 'Lunch', 'Dinner'];
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const EVENTS = { none:{label:'Normal day',f:1}, festival:{label:'Special event / festival',f:1.10}, exam:{label:'Exam day',f:0.92}, holiday:{label:'Holiday',f:0.80} };
+const REASONS = ['Over-preparation','Lower attendance than expected','Menu not preferred','Large portions','Trimming / preparation loss','Storage or spoilage','No significant waste','Other'];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum = a => a.reduce((t, x) => t + (+x || 0), 0);
+const avg = a => a.length ? sum(a) / a.length : 0;
+const r1 = n => Math.round(n * 10) / 10;
+const r2 = n => Math.round(n * 100) / 100;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+// Dates are stored as "YYYY-MM-DD" text in local time
+const iso = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const toDate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = toDate(s); d.setDate(d.getDate() + n); return iso(d); };
+const today = () => iso(new Date());
+const dayNo = s => toDate(s).getDay();
+const nice = s => toDate(s).toLocaleDateString('en-IN', {day:'numeric', month:'short'});
+const nextDate = day => addDays(today(), (day - new Date().getDay() + 7) % 7);
+const byDate = (a, b) => a.date.localeCompare(b.date) || MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal);
+
+/* ---------- B. SAMPLE DATA + STORAGE ---------- */
+let db;
+
+// Food waste of one service record, in kg (null means "not weighed")
+const kgOf = r => [r.wastePrep, r.wastePlate, r.wasteUnsold].every(v => v == null) ? null : r2(sum([r.wastePrep, r.wastePlate, r.wasteUnsold]));
+
+function sampleData() {
+  let seed = 42;                                   // fixed seed = same demo every time
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const t = today();
+  const d = { settings:{ orgName:'Green Valley College Canteen', orgType:'College canteen', buffer:3, expiryDays:3 },
+    records:[], forecasts:[], usage:[], activity:[] };
+
+  const menu = { Breakfast:['Idli & Sambar','Upma','Poha','Dosa & Chutney'], Lunch:['Rice & Sambar','Veg Biryani','Rice & Dal','Curd Rice Combo'], Dinner:['Chapati & Curry','Veg Fried Rice','Rice & Rasam','Roti & Paneer'] };
+  const base = { Breakfast:[180,.72], Lunch:[245,.81], Dinner:[200,.76] };   // [usual headcount, share who eat]
+  const dayFactor = [0.82, 1.05, 0.98, 1.00, 0.99, 0.93, 0.85];             // Sun..Sat pattern
+
+  for (let ago = 56; ago >= 0; ago--) {
+    const date = addDays(t, -ago), wd = dayNo(date);
+    MEALS.forEach(meal => {
+      if (ago === 0 && meal !== 'Breakfast') return;        // today: only breakfast is over
+      const [head, rate] = base[meal];
+      const event = (ago === 19 || ago === 40) ? 'festival' : 'none';
+      const expected = Math.round(head * dayFactor[wd] * (0.96 + rnd() * 0.08));
+      const consumed = Math.min(expected, Math.round(expected * rate * EVENTS[event].f * (0.96 + rnd() * 0.08)));
+      // Extra portions cooked shrink over time (story: guessing, then forecasting)
+      const extra = ago > 35 ? 18 + rnd()*16 : ago > 14 ? 9 + rnd()*12 : 3 + rnd()*9;
+      const soldOut = ago === 9 && meal === 'Lunch';
+      const prepared = soldOut ? consumed : consumed + Math.round(extra);
+      const left = prepared - consumed;
+      const item = menu[meal][Math.floor(rnd() * menu[meal].length)];
+      d.records.push({ id:'r'+d.records.length, date, meal, item, expected, prepared, consumed, event, soldOut,
+        wastePrep: r2(1 + rnd()*1.2), wastePlate: r2(consumed * (ago > 35 ? .022 : ago > 14 ? .018 : .015) * (0.8 + rnd()*.4)),
+        wasteUnsold: r2(left * (item.startsWith('Rice') ? .3 : .22)),
+        reason: left > 22 ? 'Over-preparation' : left > 10 ? 'Lower attendance than expected' : 'No significant waste' });
+
+      if (ago > 0 && ago <= 28) {                            // past forecasts
+        const miss = (rnd() - .45) * (ago > 14 ? 26 : 14);
+        const predicted = Math.round(consumed + miss);
+        d.forecasts.push({ id:'f'+d.forecasts.length, date, meal, expected, event, predicted, planned: Math.ceil(predicted * 1.03), used:true });
+      }
+    });
+  }
+
+  const item = (name, qty, unit, min, exp) => ({ id:'i'+name, name, qty, unit, min, expiry:addDays(t, exp) });
+  d.inventory = [ item('Rice',42,'kg',30,120), item('Vegetables',18,'kg',15,2), item('Toor Dal',6,'kg',10,90), item('Cooking Oil',14,'L',5,150),
+    item('Wheat Flour',25,'kg',10,45), item('Milk',12,'L',10,1), item('Curd',5,'kg',4,-1), item('Idli Batter',20,'kg',8,3), item('Spices',4,'kg',1,200), item('Paneer',7,'kg',3,5) ];
+  d.recipes = {  // ingredient quantity needed PER MEAL
+    Breakfast:[{name:'Idli Batter',qty:.12},{name:'Vegetables',qty:.03},{name:'Cooking Oil',qty:.008},{name:'Milk',qty:.05}],
+    Lunch:[{name:'Rice',qty:.1},{name:'Vegetables',qty:.12},{name:'Toor Dal',qty:.04},{name:'Cooking Oil',qty:.015},{name:'Spices',qty:.004}],
+    Dinner:[{name:'Wheat Flour',qty:.09},{name:'Vegetables',qty:.1},{name:'Paneer',qty:.03},{name:'Cooking Oil',qty:.012},{name:'Spices',qty:.003}] };
+  for (let ago = 30; ago >= 1; ago--) {
+    const date = addDays(t, -ago);
+    d.records.filter(r => r.date === date).forEach(r => d.recipes[r.meal].forEach(g => {
+      const inv = d.inventory.find(i => i.name === g.name);
+      d.usage.push({ date, name:g.name, qty:r2(g.qty * r.prepared), unit:inv.unit });
+    }));
+  }
+  d.activity = [ {t:Date.now()-36e5*3, text:'Breakfast consumption and waste recorded'}, {t:Date.now()-36e5*5, text:'Demo data for 8 weeks loaded'} ];
+  db = d;
+  // Today's three forecasts come from the real engine
+  MEALS.forEach(meal => {
+    const inp = defaultInput(dayNo(t), meal, t);
+    const p = predict(inp);
+    d.forecasts.push({ id:uid(), date:t, meal, expected:inp.expected, event:'none', predicted:p.predicted, planned:p.recommended, used:meal === 'Breakfast' });
+  });
+  return d;
+}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch (e) { toast('Could not save — browser storage is blocked or full.'); }
+}
+function load() {
+  try {
+    const x = JSON.parse(localStorage.getItem(KEY));
+    if (x && x.records && x.forecasts && x.inventory && x.recipes) { db = x; return; }
+  } catch (e) { /* fall through to sample data */ }
+  db = sampleData(); save();
+}
+function log(text) { db.activity.unshift({t:Date.now(), text}); db.activity = db.activity.slice(0, 25); }
+
+/* ---------- C. SMART FORECASTING ENGINE (demo model, not AI) ----------
+   Demand = weighted average of 4 signals × event factor + learning correction */
+// Past services of a meal before a date (event days are left out of "normal" averages)
+const pastOf = (meal, date) => db.records.filter(r => r.meal === meal && r.date < date && r.event === 'none').sort(byDate);
+// If food ran out, real demand was probably higher than what was eaten
+const demandOf = r => r.soldOut ? Math.round(r.consumed * 1.05) : r.consumed;
+
+function defaultInput(day, meal, date) {
+  const past = pastOf(meal, date), same = past.filter(r => dayNo(r.date) === day);
+  const recent = past.slice(-28);
+  return { day, meal, date, event:'none',
+    expected: Math.round(avg(same.slice(-4).map(r => r.expected))) || 200,
+    histAvg: Math.round(avg(recent.map(demandOf))) || 150,
+    lastSame: same.length ? demandOf(same[same.length-1]) : Math.round(avg(recent.map(demandOf))) || 150,
+    stock: capacity(meal, date) };
+}
+
+function predict(x) {
+  const past = pastOf(x.meal, x.date);
+  const recent = past.slice(-28);
+  const rates = recent.filter(r => r.expected > 0).map(r => demandOf(r) / r.expected);
+  const rate = rates.length ? avg(rates) : 0.8;                       // share of people who eat
+  const same = past.filter(r => dayNo(r.date) === x.day).slice(-4);
+  const signals = [
+    { name:`Expected turnout (${x.expected} × ${Math.round(rate*100)}% who usually eat)`, value:x.expected * rate, w:.40 },
+    { name:`${DAYS[x.day]} ${x.meal.toLowerCase()} pattern (last ${same.length || 0})`, value:same.length ? avg(same.map(demandOf)) : x.histAvg, w:.25 },
+    { name:`Previous ${DAYS[x.day]}`, value:x.lastSame, w:.15 },
+    { name:'Historical average', value:x.histAvg, w:.20 } ];
+  const base = sum(signals.map(s => s.value * s.w));
+  const factor = EVENTS[x.event].f;
+  // Continuous improvement: correct half of the average miss of the last 10 checked forecasts
+  const checked = evaluated().filter(e => e.meal === x.meal && e.date < x.date).slice(-10);
+  const correction = avg(checked.map(e => e.actual - e.predicted)) * 0.5;
+  const predicted = Math.max(0, Math.min(x.expected, Math.round(base * factor + correction)));
+  const recommended = Math.min(x.expected, Math.ceil(predicted * (1 + db.settings.buffer / 100)));
+  return { signals, base, factor, correction, predicted, recommended, checked:checked.length };
+}
+
+/* Inventory: only NON-EXPIRED stock counts on the service date */
+const usable = (name, date) => r2(sum(db.inventory.filter(i => i.name.toLowerCase() === name.toLowerCase() && !(i.expiry && i.expiry < date)).map(i => i.qty)));
+const unitOf = name => (db.inventory.find(i => i.name.toLowerCase() === name.toLowerCase()) || {}).unit || db.recipes && Object.values(db.recipes).flat().find(g => g.name === name)?.unit || 'kg';
+function capacity(meal, date) {                                        // meals that current stock can make
+  const list = db.recipes[meal].filter(g => g.qty > 0);
+  return list.length ? Math.floor(Math.min(...list.map(g => usable(g.name, date) / g.qty)) + 1e-9) : 0;
+}
+function needs(meal, count, date) {
+  return db.recipes[meal].map(g => {
+    const required = r2(g.qty * count), have = usable(g.name, date);
+    return { name:g.name, per:g.qty, unit:unitOf(g.name), required, have, buy:r2(Math.max(0, required - have)) };
+  });
+}
+
+/* ---------- D. ANALYTICS ---------- */
+// Forecasts that now have an actual record for the same date + meal
+function evaluated() {
+  return db.forecasts.map(f => {
+    const r = db.records.find(x => x.date === f.date && x.meal === f.meal);
+    if (!r) return null;
+    const err = Math.abs(f.predicted - r.consumed);
+    return { ...f, actual:r.consumed, err, pct:r.consumed > 0 ? err / r.consumed * 100 : null };
+  }).filter(Boolean).sort(byDate);
+}
+const accuracyOf = list => { const p = list.filter(e => e.pct != null).map(e => e.pct); return p.length ? Math.max(0, 100 - avg(p)) : null; };
+
+function totals(list) {
+  const prepared = sum(list.map(r => r.prepared)), consumed = sum(list.map(r => r.consumed));
+  return { prepared, consumed, left:prepared - consumed, kg:r2(sum(list.map(kgOf))), pct:prepared ? (prepared-consumed)/prepared*100 : 0 };
+}
+// Waste reduction: first 14 recorded days (baseline) vs the latest 14 days
+function reduction() {
+  const weighed = db.records.filter(r => kgOf(r) != null).sort(byDate);
+  const dates = [...new Set(weighed.map(r => r.date))];
+  if (dates.length < 28) return null;
+  const inSet = arr => { const s = new Set(arr); return weighed.filter(r => s.has(r.date)); };
+  const base = avg(inSet(dates.slice(0,14)).map(kgOf));
+  const nowList = inSet(dates.slice(-14)), now = avg(nowList.map(kgOf));
+  const after = inSet(dates.slice(14));
+  return { base, now, pct: base ? (base - now) / base * 100 : 0,
+    saved: Math.max(0, sum(after.map(r => base - kgOf(r)))),
+    projected: Math.max(0, (base - now) * 90) };                     // 30 days × 3 meals
+}
+// Group waste into days, weeks (starting Monday) or months
+function groupWaste(period, count) {
+  const g = {};
+  db.records.forEach(r => {
+    const k = period === 'day' ? r.date : period === 'week' ? addDays(r.date, -((dayNo(r.date)+6)%7)) : r.date.slice(0,7);
+    (g[k] = g[k] || []).push(r);
+  });
+  return Object.keys(g).sort().slice(-count).map(k => ({
+    label: period === 'month' ? toDate(k+'-01').toLocaleDateString('en-IN',{month:'short', year:'2-digit'}) : nice(k),
+    prep:r2(sum(g[k].map(r => r.wastePrep))), plate:r2(sum(g[k].map(r => r.wastePlate))), unsold:r2(sum(g[k].map(r => r.wasteUnsold))), ...totals(g[k]) }));
+}
+
+function statusOf(i) {
+  const t = today(), out = [];
+  if (i.expiry && i.expiry < t) return [['Expired','bad']];
+  if (i.expiry && i.expiry <= addDays(t, db.settings.expiryDays)) out.push(['Expiring Soon','warn']);
+  if (i.qty <= i.min) out.push(['Low Stock', i.qty === 0 ? 'bad' : 'warn']);
+  return out.length ? out : [['In Stock','ok']];
+}
+
+// Forecast for today's meal: the saved one, or a fresh estimate
+function todayPlan(meal) {
+  const f = db.forecasts.find(x => x.date === today() && x.meal === meal);
+  if (f) return f;
+  const x = defaultInput(dayNo(today()), meal, today()), p = predict(x);
+  return { date:today(), meal, predicted:p.predicted, planned:p.recommended };
+}
+
+/* Smart recommendations: simple rules applied to your records */
+function recommendations() {
+  const out = [], add = (level, text, page) => out.push({level, text, page}), t = today();
+  const expired = db.inventory.filter(i => i.expiry && i.expiry < t);
+  if (expired.length) add('bad', `Expired stock: ${expired.map(i=>i.name).join(', ')}. Do not use it — remove and discard safely.`, 'inventory');
+  const soon = db.inventory.filter(i => statusOf(i).some(s => s[0] === 'Expiring Soon'));
+  if (soon.length) add('warn', `${soon.length} item(s) approaching expiry: ${soon.map(i=>i.name).join(', ')}. Check condition and use the oldest safe stock first.`, 'inventory');
+  MEALS.forEach(m => {
+    const p = todayPlan(m);
+    if (db.records.some(r => r.date === t && r.meal === m)) return;
+    if (p.planned < p.predicted) add('bad', `Availability risk: today's ${m.toLowerCase()} plan (${p.planned}) is below predicted demand (${p.predicted}).`, 'predict');
+    const short = needs(m, p.planned, t).filter(n => n.buy > 0);
+    if (short.length) add('warn', `Today's ${m.toLowerCase()} needs more stock: ${short.map(n => `${n.buy} ${n.unit} ${n.name}`).join(', ')}.`, 'predict');
+  });
+  const ran = db.records.filter(r => r.soldOut && r.date >= addDays(t,-14));
+  if (ran.length) add('bad', `Food ran out ${ran.length} time(s) in 14 days (latest: ${nice(ran[ran.length-1].date)} ${ran[ran.length-1].meal.toLowerCase()}). Don't cut preparation too far.`, 'waste');
+  const last = evaluated().slice(-1)[0];
+  if (last && last.predicted > last.actual) add('info', `Your latest checked prediction exceeded actual consumption by ${last.err} meals. Review future preparation quantities.`, 'accuracy');
+  if (last && last.predicted < last.actual) add('warn', `Actual demand beat the latest prediction by ${last.err} meals. Check that food availability was maintained.`, 'accuracy');
+  const byItem = {};
+  db.records.filter(r => r.date >= addDays(t,-14) && kgOf(r) != null).forEach(r => (byItem[r.item] = byItem[r.item] || []).push(kgOf(r)));
+  const worst = Object.entries(byItem).filter(e => e[1].length > 1).sort((a,b) => avg(b[1]) - avg(a[1]))[0];
+  if (worst) add('info', `"${worst[0]}" has the highest average measured waste (${r1(avg(worst[1]))} kg per service). Review its preparation quantity and portion size.`, 'waste');
+  const lunch = [1,2,3,4,5,6].map(d => ({d, v:avg(pastOf('Lunch', addDays(t,1)).filter(r => dayNo(r.date) === d).map(r => r.consumed))})).filter(x => x.v).sort((a,b) => b.v - a.v);
+  if (lunch.length > 1) { const hi = lunch[0], lo = lunch[lunch.length-1];
+    add('info', `${DAYS[hi.d]} lunch demand averages ${Math.round(hi.v)} meals vs ${Math.round(lo.v)} on ${DAYS[lo.d]}. Plan quantities by weekday.`, 'predict'); }
+  return out;
+}
+
+/* ---------- E. CHARTS (hand-made SVG, works offline) ---------- */
+const C = { green:'#059669', amber:'#d97706', blue:'#2563eb' };
+const legend = s => `<div class="legend">${s.map(x => `<span><i style="background:${x.color}"></i>${x.name}${x.dash?' (dashed)':''}</span>`).join('')}</div>`;
+
+function chart(labels, series, {type='bar', stacked=false, unit=''} = {}) {
+  if (!labels.length) return '<div class="empty">No data yet.</div>';
+  const W = 640, H = 240, L = 42, B = 24, T = 10, ph = H - B - T, pw = W - L - 6;
+  const all = stacked ? labels.map((_, i) => sum(series.map(s => s.data[i]))) : series.flatMap(s => s.data);
+  const raw = Math.max(1, ...all) / 4, mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1,2,2.5,5,10].map(m => m*mag).find(v => v >= raw), max = step * 4;
+  const y = v => T + ph - v / max * ph, slot = pw / labels.length, every = Math.ceil(labels.length / 8);
+  let s = '';
+  for (let k = 0; k <= 4; k++) s += `<line x1="${L}" x2="${W}" y1="${y(step*k)}" y2="${y(step*k)}" stroke="#e5efea"/><text x="${L-6}" y="${y(step*k)+4}" text-anchor="end">${r2(step*k)}</text>`;
+  labels.forEach((l, i) => { if ((labels.length-1-i) % every === 0) s += `<text x="${L+slot*(i+.5)}" y="${H-6}" text-anchor="middle">${esc(l)}</text>`; });
+  const tip = (i, se) => `<title>${esc(labels[i])} · ${se.name}: ${se.data[i]}${unit}</title>`;
+  if (type === 'bar') {
+    const bw = Math.min(30, slot * .72 / (stacked ? 1 : series.length));
+    labels.forEach((_, i) => {
+      let top = 0;
+      series.forEach((se, j) => {
+        const v = se.data[i] || 0, h = v / max * ph;
+        const x = L + slot*(i+.5) - (stacked ? bw/2 : bw*series.length/2 - bw*j);
+        s += `<rect x="${x+1}" y="${y(v + (stacked?top:0))}" width="${Math.max(1,bw-2)}" height="${Math.max(0,h-(stacked?1:0))}" rx="3" fill="${se.color}">${tip(i,se)}</rect>`;
+        top += v;
+      });
+    });
+  } else series.forEach(se => {
+    const pts = se.data.map((v, i) => [L+slot*(i+.5), y(v)]);
+    s += `<polyline fill="none" stroke="${se.color}" stroke-width="2.2" ${se.dash?'stroke-dasharray="6 4"':''} points="${pts.map(p=>p.join(',')).join(' ')}"/>`;
+    pts.forEach((p, i) => s += `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${se.color}" stroke="#fff" stroke-width="1.5">${tip(i,se)}</circle>`);
+  });
+  return (series.length > 1 ? legend(series) : '') + `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${s}</svg>`;
+}
+function ring(pct, label) {
+  const v = Math.max(0, Math.min(100, pct || 0)), c = 2*Math.PI*48;
+  return `<div style="text-align:center"><svg width="130" height="130" viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" stroke="#d1fae5" stroke-width="12"/><circle cx="60" cy="60" r="48" fill="none" stroke="#059669" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c*v/100} ${c}" transform="rotate(-90 60 60)"/><text x="60" y="67" text-anchor="middle" font-size="22" font-weight="700" fill="#10231b">${pct==null?'—':Math.round(pct)+'%'}</text></svg><div class="lbl">${label}</div></div>`;
+}
+
+/* ---------- F. PAGES ---------- */
+const PAGES = {
+  dashboard:['🏠','Dashboard','Today at a glance'], predict:['🔮','Demand Prediction','Smart Forecasting Engine (demo model)'],
+  inventory:['📦','Inventory Management','Stock, expiry and low-stock alerts'], waste:['🗑️','Food Waste Tracker','Record what was prepared, eaten and discarded'],
+  accuracy:['🎯','Forecast Accuracy','Predicted vs actual demand'], reports:['📊','Reports & Analytics','Trends and CSV downloads'],
+  impact:['🌍','Our Impact','Measured, estimated and projected — kept separate'], settings:['⚙️','Settings','Canteen details and ingredient recipes'],
+  about:['ℹ️','About & References','The idea, safety and sources'] };
+
+const ui = { period:'day', pred:null, editWaste:null, prefill:null, editInv:null, recipeMeal:'Lunch' };
+const kpi = (ico, val, lbl, sub='') => `<div class="card kpi"><div class="ico">${ico}</div><div class="val">${val}</div><div class="lbl">${lbl}</div><div class="sub">${sub}</div></div>`;
+const card = (title, body, cls='') => `<div class="card ${cls}">${title?`<h3>${title}</h3>`:''}${body}</div>`;
+const table = (head, rows) => rows.length ? `<div class="tbl"><table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>` : '<div class="empty">Nothing here yet.</div>';
+const notes = list => list.length ? list.map(n => `<div class="note ${n.level}">${n.level==='bad'?'⛔':n.level==='warn'?'⚠️':'💡'} ${esc(n.text)} <a href="#${n.page}">View →</a></div>`).join('') : '<div class="note ok">✅ No alerts right now.</div>';
+const field = (label, name, value, attrs='type="number" min="0" step="1" required', hint='') => `<label>${label}<input name="${name}" value="${esc(value)}" ${attrs}>${hint?`<small>${hint}</small>`:''}</label>`;
+const select = (label, name, options, sel) => `<label>${label}<select name="${name}">${options.map(o => { const [v,t] = Array.isArray(o)?o:[o,o]; return `<option value="${esc(v)}" ${String(v)===String(sel)?'selected':''}>${esc(t)}</option>`; }).join('')}</select></label>`;
+const fmtKg = k => k == null ? '<span class="tag warn">not weighed</span>' : r2(k) + ' kg';
+
+const dayLabel = d => d === today() ? 'Today*' : nice(d);   // * = day not finished
+const views = {
+dashboard() {
+  const t = today(), plans = MEALS.map(todayPlan), recs = db.records.filter(r => r.date === t), td = totals(recs);
+  const acc = accuracyOf(evaluated().filter(e => e.date >= addDays(t,-14))), red = reduction();
+  const n = recs.length, sofar = `${n} of 3 meals recorded today`;
+  // last 7 days that have records
+  const days = groupWaste('day', 7), ev = evaluated();
+  const evDays = [...new Set(ev.map(e => e.date))].slice(-10);
+  const at = (d, k) => sum(ev.filter(e => e.date === d).map(e => e[k]));
+  const recsAll = recommendations(), alerts = recsAll.filter(r => r.level !== 'info'), tips = recsAll.filter(r => r.level === 'info');
+  const steps = [['dashboard','Open dashboard'],['reports','View meal history'],['predict','Enter attendance'],['predict','Generate prediction'],['predict','See preparation qty'],['predict','Check purchases'],['waste','Record consumption'],['waste','Record waste'],['accuracy','Check accuracy'],['reports','Sustainability reports']];
+  return `<div class="hero"><h2>Predict before preparing, measure after serving, improve the next prediction.</h2><p>${esc(db.settings.orgName)} · ${toDate(t).toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>
+    <div class="cycle"><div><b>① Predictive planning</b><span>Forecast demand from history, weekday, turnout and events.</span></div><div><b>② Waste measurement</b><span>Record meals eaten and weigh what is thrown away.</span></div><div><b>③ Continuous improvement</b><span>Past errors correct the next forecast.</span></div></div></div>
+  ${card('🎬 10-step demo', `<div class="steps">${steps.map((s,i)=>`<a href="#${s[0]}"><b>${i+1}</b>${s[1]}</a>`).join('')}</div>`)}<div style="height:16px"></div>
+  <div class="grid g4">
+    ${kpi('🔮', sum(plans.map(p=>p.predicted)), "Today's predicted demand", plans.map(p=>p.meal[0]+': '+p.predicted).join(' · '))}
+    ${kpi('🍽️', sum(plans.map(p=>p.planned)), 'Recommended / planned to prepare', 'meals today')}
+    ${kpi('✅', n?td.consumed:'—', 'Actual meals consumed today', sofar)}
+    ${kpi('🥡', n?td.left:'—', 'Leftover meals today', sofar)}
+    ${kpi('⚖️', recs.some(r=>kgOf(r)!=null)?td.kg+' kg':'—', 'Measured food waste today', 'weighed, not estimated')}
+    ${kpi('🎯', acc==null?'—':r1(acc)+'%', 'Forecast accuracy', 'last 14 days')}
+    ${kpi('📉', red?r1(red.pct)+'%':'—', 'Estimated waste reduction', red?'per service: first vs latest 14 days':'needs 28 days of data')}
+    ${kpi('⚠️', alerts.length, 'Important alerts', 'see below')}
+  </div>
+  <div class="grid g2">
+    ${card('Weekly consumption (meals)', chart(days.map(d=>d.label===nice(t)?'Today*':d.label), [{name:'Consumed',color:C.green,data:days.map(d=>d.consumed)}]) + '<small style="color:var(--muted)">*Today includes only the meals recorded so far.</small>')}
+    ${card('Predicted vs actual demand (meals/day)', chart(evDays.map(dayLabel), [{name:'Predicted',color:C.amber,dash:true,data:evDays.map(d=>at(d,'predicted'))},{name:'Actual',color:C.green,data:evDays.map(d=>at(d,'actual'))}], {type:'line'}))}
+  </div>
+  <div class="grid g2">
+    ${card('Food waste trend (kg per week)', chart(groupWaste('week',8).map(d=>d.label), [{name:'Discarded',color:C.green,data:groupWaste('week',8).map(d=>d.kg)}], {type:'line',unit:' kg'}) + '<small style="color:var(--muted)">The first and latest weeks may be partial.</small>')}
+    ${card('Recent activities', db.activity.slice(0,6).map(a=>`<div class="note info">${esc(a.text)}<br><small style="color:var(--muted)">${new Date(a.t).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</small></div>`).join(''))}
+  </div>
+  <div class="grid g2">${card('🚨 Important alerts', notes(alerts))}${card('💡 Smart recommendations', notes(tips))}</div>`;
+},
+
+predict() {
+  if (!ui.pred) { const d = dayNo(today()); ui.pred = { x:defaultInput(d,'Lunch',today()), planned:null }; }
+  const x = ui.pred.x, p = ui.pred.result;
+  let out = card('', '<div class="empty">🔮<br>Enter the details and press <b>Predict Demand</b>.</div>');
+  if (p) {
+    const planned = ui.pred.planned, need = needs(x.meal, planned, x.date), buy = need.filter(n => n.buy > 0);
+    const cap = capacity(x.meal, x.date);
+    out = card('', `<span class="tag ok">Smart Forecasting Engine</span> <span class="tag warn">Demo model, not AI</span>
+      <p style="margin-top:8px">${DAYS[x.day]} ${x.meal} · ${nice(x.date)}</p>
+      <div class="row between"><div><div class="big">${p.recommended}</div><b>meals recommended to prepare</b></div>
+      <div>Expected people: <b>${x.expected}</b><br>Historical average: <b>${x.histAvg}</b><br>Predicted demand: <b>${p.predicted}</b><br>Safety buffer: <b>${db.settings.buffer}%</b></div></div>
+      <div class="note info" style="margin-top:12px">Based on historical ${DAYS[x.day]} ${x.meal.toLowerCase()} consumption and expected attendance, SmartMeal recommends preparing approximately <b>${p.recommended}</b> meals.</div>
+      ${planned < p.predicted ? `<div class="note bad">⛔ Availability alert: you plan ${planned} meals but predicted demand is ${p.predicted}. About ${p.predicted-planned} people may go without food.</div>` : ''}
+      ${cap < planned ? `<div class="note warn">⚠️ Your stock input covers about ${cap} meals by recipe. See the purchase list below.</div>` : ''}
+      ${x.stock < planned && cap >= planned ? `<div class="note warn">⚠️ You entered stock for only ${x.stock} meals. Please verify your inventory.</div>` : ''}
+      <form id="planForm" class="row" style="align-items:flex-end"><label style="width:170px">Planned preparation<input name="planned" type="number" min="0" step="1" value="${planned}" required></label><button class="btn">Save plan</button></form>`, 'predict')
+    + `<div style="height:16px"></div>` + card('Why this number?', table(['Signal','Value','Weight','Adds'], p.signals.map(s => [esc(s.name), r1(s.value), s.w*100+'%', r1(s.value*s.w)]))
+      + `<p style="margin-top:8px">Weighted base <b>${r1(p.base)}</b> × ${EVENTS[x.event].label} factor <b>${p.factor}</b> ${p.correction>=0?'+':'−'} learning correction <b>${r1(Math.abs(p.correction))}</b> (from ${p.checked} checked forecasts) → <b>${p.predicted}</b> meals (never above expected attendance).<br>Then +${db.settings.buffer}% buffer → <b>${p.recommended}</b>.</p>`);
+    ui.pred.buyHtml = card('🛒 Purchase & preparation requirements', `<p>For <b>${planned}</b> planned meals. Expired stock is excluded.</p>`
+      + table(['Ingredient','Per meal','Total required','Usable stock','To purchase'], need.map(n => [esc(n.name), `${n.per} ${n.unit}`, `${planned} × ${n.per} = <b>${n.required} ${n.unit}</b>`, `${n.have} ${n.unit}`, n.buy>0?`<span class="tag bad">${n.buy} ${n.unit}</span>`:'<span class="tag ok">Enough</span>']))
+      + `<div class="note ${buy.length?'warn':'info'}" style="margin-top:10px">${buy.length?'Buy: '+buy.map(n=>`${n.buy} ${n.unit} ${esc(n.name)}`).join(', '):'Current stock is sufficient.'}</div>
+      <div class="row"><button class="btn" data-act="cook">Deduct ingredients from stock</button><button class="btn alt" data-act="goRecord">Record actual consumption →</button><button class="btn alt" data-act="csvBuy">⬇ Shopping list CSV</button><a href="#settings">Edit ingredient requirements</a></div>`);
+  }
+  return `<div class="grid g2"><div class="card"><h3>Forecast inputs</h3><form id="predForm"><div class="fields">
+    ${select('Day of week','day', DAYS.map((d,i)=>[i,d]), x.day)}
+    ${select('Meal category','meal', MEALS, x.meal)}
+    ${field('Expected students / customers','expected', x.expected, 'type="number" min="1" step="1" required')}
+    ${field('Historical average consumption','histAvg', x.histAvg, undefined, 'auto-filled from records')}
+    ${field('Previous same-weekday consumption','lastSame', x.lastSame, undefined, 'auto-filled from records')}
+    ${select('Special event / holiday','event', Object.entries(EVENTS).map(([k,v])=>[k,v.label]), x.event)}
+    ${field('Available inventory (meals it can make)','stock', x.stock, undefined, 'auto-filled from stock')}
+    </div><button class="btn" style="width:100%;padding:13px">🔮 PREDICT DEMAND</button></form></div><div>${out}</div></div>
+    ${p ? ui.pred.buyHtml : ''}`;
+},
+
+inventory() {
+  const e = db.inventory.find(i => i.id === ui.editInv) || {name:'',qty:'',unit:'kg',min:'',expiry:addDays(today(),30)};
+  const count = k => db.inventory.filter(i => statusOf(i).some(s => s[0] === k)).length;
+  const list = [...db.inventory].sort((a,b) => (a.expiry||'9999').localeCompare(b.expiry||'9999'));
+  return `<div class="grid g4">${kpi('📦',db.inventory.length,'Stock entries')}${kpi('📉',count('Low Stock'),'Low stock')}${kpi('⏳',count('Expiring Soon'),'Expiring soon')}${kpi('⛔',count('Expired'),'Expired — do not use')}</div>
+  ${notes(recommendations().filter(r => r.page === 'inventory'))}
+  ${card(ui.editInv?'✏️ Update stock':'➕ Add ingredient', `<form id="invForm"><div class="fields">
+    ${field('Ingredient','name', e.name, 'type="text" maxlength="40" required')}
+    ${field('Available quantity','qty', e.qty, 'type="number" min="0" step="0.01" required')}
+    ${select('Unit','unit', ['kg','L','pcs','packets'], e.unit)}
+    ${field('Low-stock level','min', e.min, 'type="number" min="0" step="0.01" required')}
+    ${field('Expiry date','expiry', e.expiry, 'type="date" required')}
+    </div><div class="row"><button class="btn">${ui.editInv?'Update':'Add item'}</button>${ui.editInv?'<button type="button" class="btn alt" data-act="cancel">Cancel</button>':''}</div></form>`)}
+  <div style="height:16px"></div>
+  ${card('Current inventory', table(['Ingredient','Quantity','Low at','Expiry','Status',''], list.map(i => [`<b>${esc(i.name)}</b>`, `${i.qty} ${esc(i.unit)}`, `${i.min} ${esc(i.unit)}`, i.expiry?nice(i.expiry):'—', statusOf(i).map(s=>`<span class="tag ${s[1]}">${s[0]}</span>`).join(''), `<button class="btn alt sm" data-act="editInv" data-id="${esc(i.id)}">Update</button> <button class="btn red sm" data-act="delInv" data-id="${esc(i.id)}">Delete</button>`])))}`;
+},
+
+waste() {
+  const t = today();
+  const r = db.records.find(x => x.id === ui.editWaste) || Object.assign({date:t, meal:'Lunch', item:'', expected:'', prepared:'', consumed:'', event:'none', soldOut:false, wastePrep:null, wastePlate:null, wasteUnsold:null, reason:'No significant waste'}, ui.prefill);
+  const d = totals(db.records.filter(x => x.date === t)), w = totals(db.records.filter(x => x.date > addDays(t,-7))), m = totals(db.records.filter(x => x.date > addDays(t,-30)));
+  const wk = groupWaste('week',8), mo = groupWaste('month',3);
+  const stacks = g => [{name:'Preparation waste',color:C.green,data:g.map(x=>x.prep)},{name:'Plate leftovers',color:C.amber,data:g.map(x=>x.plate)},{name:'Unsold food',color:C.blue,data:g.map(x=>x.unsold)}];
+  const opt = 'type="number" min="0" step="0.01" placeholder="blank = not weighed"';
+  const list = [...db.records].sort(byDate).reverse().slice(0, 30);
+  return `<div class="grid g4">
+    ${kpi('🍲', m.prepared, 'Prepared meals (30 days)')}${kpi('✅', m.consumed, 'Consumed meals (30 days)')}${kpi('🥡', m.left, 'Leftover meals (30 days)', 'count of meals')}${kpi('⚖️', m.kg+' kg', 'Discarded food (30 days)', 'measured weight')}</div>
+  <div class="grid g3">${kpi('📅', r1(d.pct)+'%', "Today's leftover rate", d.kg+' kg discarded')}${kpi('🗓️', r1(w.pct)+'%', '7-day leftover rate', w.kg+' kg discarded')}${kpi('📆', r1(m.pct)+'%', '30-day leftover rate', m.kg+' kg discarded')}</div>
+  <div class="note info">Waste % = leftover meals ÷ prepared meals. Leftover <b>meals</b> and discarded <b>kilograms</b> are different measurements and are never converted into each other.</div>
+  ${card(ui.editWaste?'✏️ Edit record':'📝 Record a meal service', `<form id="wasteForm"><div class="fields">
+    ${field('Date','date', r.date, `type="date" max="${addDays(t,6)}" required`)}
+    ${select('Meal','meal', MEALS, r.meal)}
+    ${field('Food item','item', r.item, 'type="text" maxlength="50" required placeholder="e.g. Veg Biryani"')}
+    ${field('People expected','expected', r.expected, 'type="number" min="0" step="1"')}
+    ${field('Meals prepared','prepared', r.prepared)}
+    ${field('Meals consumed','consumed', r.consumed)}
+    <label>Leftover meals<input id="leftover" readonly value="${r.prepared === '' ? '' : r.prepared - r.consumed}"><small>calculated automatically</small></label>
+    ${field('Preparation waste (kg)','wastePrep', r.wastePrep ?? '', opt)}
+    ${field('Plate leftovers (kg)','wastePlate', r.wastePlate ?? '', opt)}
+    ${field('Unsold food discarded (kg)','wasteUnsold', r.wasteUnsold ?? '', opt)}
+    ${select('Reason for waste','reason', REASONS, r.reason)}
+    ${select('Day type','event', Object.entries(EVENTS).map(([k,v])=>[k,v.label]), r.event)}
+    </div><p style="margin-bottom:10px"><label><input type="checkbox" name="soldOut" ${r.soldOut?'checked':''}>Food ran out before everyone was served</label></p>
+    <div class="row"><button class="btn">${ui.editWaste?'Update record':'Save record'}</button><button type="button" class="btn alt" data-act="cancel">Clear</button></div></form>`)}
+  <div style="height:16px"></div>
+  <div class="grid g2">${card('Weekly waste (kg)', chart(wk.map(x=>x.label), stacks(wk), {stacked:true,unit:' kg'}))}${card('Monthly waste (kg)', chart(mo.map(x=>x.label), stacks(mo), {stacked:true,unit:' kg'}))}</div>
+  ${card('Latest 30 records (all records are in the CSV export)', table(['Date','Meal','Item','Prepared','Consumed','Leftover','Discarded','Reason',''], list.map(x => [nice(x.date), x.meal, esc(x.item), x.prepared, x.consumed, x.prepared-x.consumed, fmtKg(kgOf(x)), esc(x.reason)+(x.soldOut?' <span class="tag bad">ran out</span>':''), `<button class="btn alt sm" data-act="editRec" data-id="${esc(x.id)}">Edit</button> <button class="btn red sm" data-act="delRec" data-id="${esc(x.id)}">Delete</button>`])))}`;
+},
+
+accuracy() {
+  const ev = evaluated(), last = ev[ev.length-1], recent = ev.slice(-21);
+  const t = today(), acc = accuracyOf(ev), a14 = accuracyOf(ev.filter(e => e.date >= addDays(t,-14))), prior = accuracyOf(ev.filter(e => e.date < addDays(t,-14)));
+  const dates = [...new Set(ev.map(e => e.date))].slice(-14);
+  const lab = e => nice(e.date).split(' ')[0] + e.meal[0];
+  const waiting = db.forecasts.filter(f => !db.records.some(r => r.date === f.date && r.meal === f.meal)).sort(byDate);
+  if (!ev.length) return card('', '<div class="empty">Save a prediction, then record actual consumption to see accuracy.</div>');
+  return `<div class="grid g4">${kpi('🎯', acc==null?'—':r1(acc)+'%', 'Overall accuracy', '100% − average % error')}${kpi('📈', a14==null?'—':r1(a14)+'%', 'Last 14 days', prior==null?'':`earlier: ${r1(prior)}%`)}${kpi('↔️', r1(avg(ev.map(e=>e.err))), 'Average absolute error', 'meals')}${kpi('🧮', ev.length, 'Forecasts checked', waiting.length+' waiting for actuals')}</div>
+  <div class="note info">💬 Latest (${nice(last.date)} ${last.meal.toLowerCase()}): SmartMeal predicted <b>${last.predicted}</b> meals, while actual consumption was <b>${last.actual}</b> meals. The difference was <b>${last.err}</b> meals.</div>
+  <div class="grid g2">${card('Predicted vs actual (B/L/D = meal)', chart(recent.map(lab), [{name:'Predicted',color:C.amber,data:recent.map(e=>e.predicted)},{name:'Actual',color:C.green,data:recent.map(e=>e.actual)}]))}
+  ${card('Accuracy trend (% per day)', chart(dates.map(nice), [{name:'Accuracy',color:C.green,data:dates.map(d=>r1(accuracyOf(ev.filter(e=>e.date===d))||0))}], {type:'line',unit:'%'}))}</div>
+  ${waiting.length ? card('⏳ Waiting for actual consumption', table(['Date','Meal','Predicted','Planned',''], waiting.map(f => [nice(f.date), f.meal, f.predicted, f.planned, `<button class="btn sm" data-act="recordF" data-id="${esc(f.id)}">Record actual</button>`]))) + '<div style="height:16px"></div>' : ''}
+  ${card('Error log (latest 30)', table(['Date','Meal','Predicted','Actual','Absolute error','% error'], [...ev].reverse().slice(0,30).map(e => [nice(e.date), e.meal, e.predicted, e.actual, e.err, e.pct==null?'N/A (actual is 0)':`<span class="tag ${e.pct<=5?'ok':e.pct<=10?'warn':'bad'}">${r1(e.pct)}%</span>`])))}
+  <p style="margin-top:8px;color:var(--muted)">Absolute error = |Predicted − Actual|. Percentage error = Absolute error ÷ Actual × 100.</p>`;
+},
+
+reports() {
+  const g = groupWaste(ui.period, ui.period==='day'?14:ui.period==='week'?8:3), ev = evaluated(), red = reduction();
+  const days = [...new Set(ev.map(e => e.date))].slice(-14);
+  const use = {};
+  db.usage.filter(u => u.date > addDays(today(),-30)).forEach(u => { const k = u.name; use[k] = use[k] || {qty:0, unit:u.unit}; use[k].qty += u.qty; });
+  const max = Math.max(1, ...Object.values(use).map(u => u.qty));
+  const labels = g.map(x => x.label);
+  return `<div class="row between" style="margin-bottom:14px"><div class="row">${[['day','Daily'],['week','Weekly'],['month','Monthly']].map(([k,l]) => `<button class="btn ${ui.period===k?'':'alt'}" data-act="period" data-id="${k}">${l}</button>`).join('')}</div>
+    <div class="row">${[['records','Waste & meals'],['forecasts','Forecasts'],['inventory','Inventory'],['summary','Daily summary']].map(([k,l]) => `<button class="btn alt sm" data-act="csv" data-id="${k}">⬇ ${l} CSV</button>`).join('')}</div></div>
+  <div class="grid g2">${card('Food waste (kg)', chart(labels, [{name:'Discarded',color:C.green,data:g.map(x=>x.kg)}], {unit:' kg'}))}
+  ${card('Meals prepared vs consumed (history)', chart(labels, [{name:'Prepared',color:C.amber,data:g.map(x=>x.prepared)},{name:'Consumed',color:C.green,data:g.map(x=>x.consumed)}]))}
+  ${card('Forecast vs actual (meals/day)', chart(days.map(dayLabel), [{name:'Predicted',color:C.amber,dash:true,data:days.map(d=>sum(ev.filter(e=>e.date===d).map(e=>e.predicted)))},{name:'Actual',color:C.green,data:days.map(d=>sum(ev.filter(e=>e.date===d).map(e=>e.actual)))}], {type:'line'}))}
+  ${card('Forecast error trend (average meals)', chart(days.map(dayLabel), [{name:'Avg error',color:C.amber,data:days.map(d=>r1(avg(ev.filter(e=>e.date===d).map(e=>e.err))))}], {type:'line'}))}
+  ${card('Inventory usage (last 30 days)', Object.entries(use).sort((a,b)=>b[1].qty-a[1].qty).map(([n,u]) => `<div style="margin-bottom:9px"><div class="row between"><span>${esc(n)}</span><b>${r1(u.qty)} ${esc(u.unit)}</b></div><div class="bar"><i style="width:${u.qty/max*100}%"></i></div></div>`).join('') || '<div class="empty">No usage logged.</div>')}
+  ${card('Estimated waste reduction', red ? `<div class="row" style="justify-content:space-around">${ring(red.pct,'less waste per service')}<div>Baseline average: <b>${r2(red.base)} kg</b><br>Latest 14 days: <b>${r2(red.now)} kg</b><br>Estimated saved: <b>${r1(red.saved)} kg</b></div></div><p style="color:var(--muted)">An estimate against the first 14 recorded days. Menu or attendance changes can also affect it.</p>` : '<div class="empty">Needs 28 days of weighed records.</div>')}</div>`;
+},
+
+impact() {
+  const a = totals(db.records), red = reduction(), wk = groupWaste('week',9);
+  const eaten = a.prepared ? a.consumed / a.prepared * 100 : 0, weighed = db.records.filter(r => kgOf(r) != null).length;
+  return `<div class="hero"><h2>🌍 Our Impact</h2><p>Planning meals well helps avoid wasted ingredients and effort. Figures below come from this app's records (currently demo data).</p></div>
+  <h3 style="margin-bottom:8px">① Actual measurements</h3>
+  <div class="grid g3">${kpi('🍲', a.prepared.toLocaleString('en-IN'), 'Total meals prepared')}${kpi('🙂', a.consumed.toLocaleString('en-IN'), 'Total meals consumed')}${kpi('⚖️', r1(a.kg)+' kg', 'Measured food discarded', `${weighed} of ${db.records.length} services weighed`)}</div>
+  <div class="grid g2">${card('Progress rings', `<div class="row" style="justify-content:space-around">${ring(eaten,'of prepared meals eaten')}${ring(accuracyOf(evaluated()),'forecast accuracy')}${ring(red&&red.pct,'estimated waste reduction')}</div>`)}
+  ${card('Waste reduction trend (leftover-meal rate by week)', wk.map(w => `<div style="margin-bottom:6px"><div class="row between"><small>Week of ${w.label}</small><small><b>${r1(w.pct)}%</b> left over · ${w.kg} kg</small></div><div class="bar"><i style="width:${Math.min(100,w.pct*5)}%"></i></div></div>`).join('') + '<small style="color:var(--muted)">Shorter bar is better. Partial weeks have lower kg.</small>')}</div>
+  <div class="grid g2">${card('② Estimated food saved', `<div class="big">${red?r1(red.saved):'—'} <span style="font-size:20px">kg</span></div><p>Compared with what would have been discarded at the first-14-days average. This is a calculation, not a measurement.</p>`)}
+  ${card('③ Projected improvement', `<div class="big">${red?Math.round(red.projected):'—'} <span style="font-size:20px">kg / 30 days</span></div><p>Possible saving <b>if</b> the latest rate continues for 90 meal services. A projection, not a promise.</p>`)}</div>
+  <div class="note warn">These are not independently verified environmental benefits. No carbon or water savings are claimed.</div>`;
+},
+
+settings() {
+  const s = db.settings, m = ui.recipeMeal;
+  return `<div class="grid g2">${card('Canteen details', `<form id="setForm"><div class="fields">
+    ${field('Organisation name','orgName', s.orgName, 'type="text" maxlength="60" required')}
+    ${select('Type','orgType', ['College canteen','Hostel mess','Restaurant','Grocery retailer'], s.orgType)}
+    ${field('Safety buffer %','buffer', s.buffer, 'type="number" min="0" max="20" step="1" required', 'extra meals to protect availability')}
+    ${field('“Expiring soon” window (days)','expiryDays', s.expiryDays, 'type="number" min="1" max="30" step="1" required')}
+    </div><button class="btn">Save settings</button></form>
+    <p style="margin-top:12px;color:var(--muted)">For retailers, read “meals” as sales units. Data is stored only in this browser.</p>`)}
+  ${card('Ingredient requirements per meal', `<div class="row" style="margin-bottom:10px">${MEALS.map(x=>`<button class="btn sm ${x===m?'':'alt'}" data-act="recipeMeal" data-id="${x}">${x}</button>`).join('')}</div>
+    <form id="recipeForm">${db.recipes[m].map((g,i) => `<div class="row" style="margin-bottom:6px"><b style="width:120px">${esc(g.name)}</b><input style="width:110px" type="number" min="0" step="0.001" name="q${i}" value="${g.qty}" required aria-label="${esc(g.name)} per meal"><span style="width:50px">${esc(unitOf(g.name))}</span><button type="button" class="btn red sm" data-act="delIng" data-id="${i}">✕</button></div>`).join('')}<button class="btn" style="margin:6px 0 14px">Save quantities</button></form>
+    <form id="ingForm"><div class="fields">${field('New ingredient','name','','type="text" maxlength="40" required')}${field('Quantity per meal','qty','','type="number" min="0.001" step="0.001" required')}${select('Unit','unit',['kg','L','pcs','packets'],'kg')}</div><button class="btn alt">Add to ${m.toLowerCase()}</button></form>`)}</div>`;
+},
+
+about() {
+  return `<div class="hero"><h2>SmartMeal</h2><p>Predict Better. Prepare Smarter. Waste Less.</p></div>
+  <div class="grid g2">${card('About', `<p>SmartMeal is a <b>student-developed hackathon prototype</b> for PS-CLEAN-02: Food-Waste Forecasting for Canteens and Retailers. It is designed first for college canteens and can be adapted to hostels, restaurants and grocery retailers.</p><p style="margin-top:8px">It is inspired by the sustainability objective of measuring and reducing food waste. It uses a transparent weighted-average demo model, not a trained AI model.</p>
+    <h3 style="margin-top:14px">Workflow</h3><p>Historical data → Demand analysis → Prediction → Purchase & preparation → Actual consumption → Waste measurement → Accuracy → Better decisions</p>`)}
+  ${card('🛡️ Food safety and availability', ['Check expiry dates before use.','Follow appropriate storage conditions for every ingredient.','Never serve expired or unsafe food, even to avoid waste.','Follow safe food-handling practices: clean hands, surfaces and utensils; keep raw and cooked food apart.','Keep hot food hot and cold food cold; follow your local food-safety rules for leftovers.','Do not under-prepare just to lower waste numbers.'].map(x=>`<div class="note info">✔ ${x}</div>`).join(''))}</div>
+  ${card('References', `<p>United Nations Environment Programme (UNEP), <i>Food Waste Index Report 2024</i>.</p><p><a href="https://www.unep.org/resources/publication/food-waste-index-report-2024" target="_blank" rel="noopener">Report page on unep.org</a><br><a href="https://wedocs.unep.org/handle/20.500.11822/45230" target="_blank" rel="noopener">Report repository (wedocs.unep.org)</a></p><p style="margin-top:8px">The report discusses food-waste measurement across retail, food service and households, and approaches to tracking and reducing it.</p><div class="note warn" style="margin-top:8px">UNEP has not approved, endorsed or partnered with SmartMeal. All figures shown in this app are sample or user-entered data, not UNEP data.</div>`)}`;
+}
+};
+
+/* ---------- G. ACTIONS ---------- */
+const page = () => PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard';
+function render() {
+  const p = page();
+  $('#nav').innerHTML = Object.entries(PAGES).map(([k,v]) => `<a href="#${k}" class="${k===p?'on':''}"><span>${v[0]}</span>${v[1]}</a>`).join('');
+  $('#title').textContent = PAGES[p][1];
+  $('#subtitle').textContent = PAGES[p][2];
+  $('#view').innerHTML = `<div class="view">${views[p]()}</div>`;
+}
+let toastTimer;
+function toast(msg) {
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+function commit(msg) { save(); render(); toast(msg); }        // save + refresh every number and chart
+
+function downloadCSV(name, rows) {
+  const cell = v => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], {type:'text/csv;charset=utf-8'}));
+  a.download = `smartmeal-${name}-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000); toast('CSV downloaded');
+}
+const csvData = {
+  records: () => [['Date','Meal','Item','Expected','Prepared','Consumed','Leftover meals','Preparation waste kg','Plate waste kg','Unsold waste kg','Total discarded kg','Reason','Ran out'], ...[...db.records].sort(byDate).map(r => [r.date,r.meal,r.item,r.expected,r.prepared,r.consumed,r.prepared-r.consumed,r.wastePrep,r.wastePlate,r.wasteUnsold,kgOf(r),r.reason,r.soldOut?'Yes':'No'])],
+  forecasts: () => [['Date','Meal','Expected','Predicted','Planned','Actual','Absolute error','Percentage error'], ...[...db.forecasts].sort(byDate).map(f => { const e = evaluated().find(x => x.id === f.id); return [f.date,f.meal,f.expected,f.predicted,f.planned,e?.actual,e?.err,e?.pct==null?'':r2(e.pct)]; })],
+  inventory: () => [['Ingredient','Quantity','Unit','Low-stock level','Expiry','Status'], ...db.inventory.map(i => [i.name,i.qty,i.unit,i.min,i.expiry,statusOf(i).map(s=>s[0]).join(' / ')])],
+  summary: () => [['Date','Prepared','Consumed','Leftover meals','Discarded kg','Leftover %'], ...[...new Set(db.records.map(r=>r.date))].sort().map(d => { const t = totals(db.records.filter(r=>r.date===d)); return [d,t.prepared,t.consumed,t.left,t.kg,r1(t.pct)]; })]
+};
+
+// Open the record form for a given date + meal
+function goRecord(date, meal, prepared, expected, event) {
+  const old = db.records.find(r => r.date === date && r.meal === meal);
+  ui.editWaste = old ? old.id : null;
+  ui.prefill = old ? null : { date, meal, prepared, consumed:'', expected, event:event || 'none' };
+  location.hash = 'waste';
+}
+
+const actions = {
+  reset() { if (!confirm('Replace all your data with fresh demo data?')) return; db = sampleData(); Object.assign(ui,{pred:null,editWaste:null,prefill:null,editInv:null}); commit('Demo data restored'); },
+  cancel() { ui.editWaste = ui.editInv = ui.prefill = null; render(); },
+  period(id) { ui.period = id; render(); },
+  recipeMeal(id) { ui.recipeMeal = id; render(); },
+  csv(id) { downloadCSV(id, csvData[id]()); },
+  csvBuy() { const {x, planned} = ui.pred; downloadCSV('shopping-list', [['Ingredient','Required','Usable stock','To purchase','Unit'], ...needs(x.meal, planned, x.date).map(n => [n.name,n.required,n.have,n.buy,n.unit])]); },
+  editInv(id) { ui.editInv = id; render(); window.scrollTo({top:0,behavior:'smooth'}); },
+  delInv(id) { const i = db.inventory.find(x => x.id === id); if (!i || !confirm(`Delete ${i.name}?`)) return; db.inventory = db.inventory.filter(x => x.id !== id); if (ui.editInv === id) ui.editInv = null; log(`Removed ${i.name} from inventory`); commit('Item deleted'); },
+  editRec(id) { ui.editWaste = id; ui.prefill = null; render(); window.scrollTo({top:0,behavior:'smooth'}); },
+  delRec(id) { if (!confirm('Delete this record?')) return; db.records = db.records.filter(r => r.id !== id); if (ui.editWaste === id) ui.editWaste = null; log('Deleted a meal record'); commit('Record deleted'); },
+  recordF(id) { const f = db.forecasts.find(x => x.id === id); goRecord(f.date, f.meal, f.planned, f.expected, f.event); },
+  goRecord() { const {x, planned} = ui.pred; goRecord(x.date, x.meal, planned, x.expected, x.event); },
+  cook() {
+    const {x, planned} = ui.pred;
+    const f = db.forecasts.find(v => v.date === x.date && v.meal === x.meal);
+    if (!f) return toast('Save a plan for this meal first.');
+    if (f.used) return toast('Stock was already deducted for this meal.');
+    const need = needs(x.meal, planned, today());
+    if (need.some(n => n.buy > 0)) return toast('Not enough usable stock. Add the purchased quantity in Inventory first.');
+    if (!confirm(`Deduct ingredients for ${planned} meals from inventory?`)) return;
+    need.forEach(n => {
+      let left = n.required;                      // use the earliest-expiring safe stock first
+      db.inventory.filter(i => i.name.toLowerCase() === n.name.toLowerCase() && !(i.expiry && i.expiry < today()))
+        .sort((a,b) => (a.expiry||'9999').localeCompare(b.expiry||'9999'))
+        .forEach(i => { const take = Math.min(i.qty, left); i.qty = r2(i.qty - take); left -= take; });
+      db.usage.push({ date:today(), name:n.name, qty:n.required, unit:n.unit });
+    });
+    f.used = true; log(`Ingredients for ${planned} ${x.meal.toLowerCase()} meals taken from stock`); commit('Inventory updated');
+  }
+};
+
+// Save (or replace) the forecast for one date + meal
+function saveForecast(x, predicted, planned) {
+  const old = db.forecasts.find(f => f.date === x.date && f.meal === x.meal);
+  const data = { date:x.date, meal:x.meal, expected:x.expected, event:x.event, predicted, planned };
+  if (old) Object.assign(old, data); else db.forecasts.push({ id:uid(), used:false, ...data });
+}
+
+const forms = {
+  predForm(v) {
+    const day = +v.day;
+    const x = { day, meal:v.meal, date:nextDate(day), event:v.event, expected:+v.expected, histAvg:+v.histAvg, lastSame:+v.lastSame, stock:+v.stock };
+    const result = predict(x);
+    ui.pred = { x, result, planned:result.recommended };
+    // Don't overwrite a forecast for a meal that has already been served
+    if (!db.records.some(r => r.date === x.date && r.meal === x.meal)) { saveForecast(x, result.predicted, result.recommended); log(`Predicted ${result.predicted} meals for ${DAYS[day]} ${x.meal.toLowerCase()}`); commit('Prediction generated and saved'); }
+    else commit('Preview only: this meal is already recorded');
+  },
+  planForm(v) {
+    const {x, result} = ui.pred; ui.pred.planned = +v.planned;
+    if (db.records.some(r => r.date === x.date && r.meal === x.meal)) return commit('Preview only: this meal is already recorded');
+    saveForecast(x, result.predicted, +v.planned); log(`Planned ${v.planned} meals for ${x.meal.toLowerCase()}`); commit('Plan saved');
+  },
+  invForm(v) {
+    const data = { name:v.name.trim(), qty:+v.qty, unit:v.unit, min:+v.min, expiry:v.expiry };
+    if (!data.name) return toast('Enter an ingredient name.');
+    const old = db.inventory.find(i => i.id === ui.editInv);
+    if (old) Object.assign(old, data); else db.inventory.push({ id:uid(), ...data });
+    ui.editInv = null; log(`${old?'Updated':'Added'} ${data.name} in inventory`); commit('Inventory saved');
+  },
+  wasteForm(v) {
+    const num = s => s === '' ? null : +s;
+    const rec = { date:v.date, meal:v.meal, item:v.item.trim(), prepared:+v.prepared, consumed:+v.consumed, expected:+v.expected || +v.prepared, event:v.event, soldOut:!!v.soldOut,
+      wastePrep:num(v.wastePrep), wastePlate:num(v.wastePlate), wasteUnsold:num(v.wasteUnsold), reason:v.reason };
+    if (!rec.item) return toast('Enter the food item.');
+    if (rec.consumed > rec.prepared) return toast('Consumed meals cannot be more than prepared meals.');
+    let old = db.records.find(r => r.id === ui.editWaste);
+    const clash = db.records.find(r => r !== old && r.date === rec.date && r.meal === rec.meal);
+    if (clash) { if (old || !confirm(`A ${rec.meal} record already exists for ${nice(rec.date)}. Replace it?`)) return toast('Not saved: one record per meal per day.'); old = clash; }
+    if (old) Object.assign(old, rec); else db.records.push({ id:uid(), ...rec });
+    ui.editWaste = ui.prefill = null;
+    log(`${rec.meal} recorded: ${rec.consumed} consumed, ${kgOf(rec) ?? 'no'} kg weighed waste`);
+    const f = db.forecasts.find(x => x.date === rec.date && x.meal === rec.meal);
+    commit(f ? `Saved. Forecast error: ${Math.abs(f.predicted - rec.consumed)} meals` : 'Record saved');
+  },
+  setForm(v) { db.settings = { orgName:v.orgName.trim() || 'My Canteen', orgType:v.orgType, buffer:+v.buffer, expiryDays:+v.expiryDays }; ui.pred = null; log('Settings updated'); commit('Settings saved'); },
+  recipeForm(v) { db.recipes[ui.recipeMeal].forEach((g,i) => g.qty = +v['q'+i]); ui.pred = null; log(`${ui.recipeMeal} ingredient quantities updated`); commit('Quantities saved'); },
+  ingForm(v) {
+    const list = db.recipes[ui.recipeMeal], name = v.name.trim();
+    if (!name || list.some(g => g.name.toLowerCase() === name.toLowerCase())) return toast('Enter a new, unique ingredient name.');
+    list.push({ name, qty:+v.qty, unit:v.unit }); ui.pred = null; commit('Ingredient added');
+  }
+};
+actions.delIng = i => { db.recipes[ui.recipeMeal].splice(+i, 1); ui.pred = null; commit('Ingredient removed'); };
+
+// One listener for all buttons, one for all forms
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (b) actions[b.dataset.act](b.dataset.id);
+  if (e.target.closest('#menu')) document.body.classList.toggle('open');
+  else if (!e.target.closest('aside') || e.target.closest('nav a')) document.body.classList.remove('open');
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  forms[e.target.id](Object.fromEntries(new FormData(e.target)));
+});
+document.addEventListener('change', e => {
+  const f = e.target.form;
+  if (f?.id === 'predForm' && ['day','meal'].includes(e.target.name)) {   // refill history fields
+    const day = +f.day.value;
+    ui.pred = { x:{ ...defaultInput(day, f.meal.value, nextDate(day)), event:f.event.value } }; render();
+  }
+});
+document.addEventListener('input', e => {
+  const f = e.target.form;
+  if (f?.id === 'wasteForm') $('#leftover').value = f.prepared.value && f.consumed.value ? f.prepared.value - f.consumed.value : '';
+});
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0,0); });
+
+load();
+render();
+</script>
+</body>
+</html>
